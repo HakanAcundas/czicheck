@@ -48,13 +48,16 @@ endif()
 if(CZICHECK_ENABLE_VCPKG_BOOTSTRAP)
   find_package(libCZI CONFIG REQUIRED)
   find_package(CLI11 CONFIG REQUIRED)
-endif()
-
-if(CZICHECK_ENABLE_VCPKG_BOOTSTRAP)
   set(CZICHECK_LIBCZI_HEADER_PATH "libCZI/libCZI.h")
 else()
   set(CZICHECK_LIBCZI_HEADER_PATH "libCZI.h")
 endif()
+
+# if(CZICHECK_ENABLE_VCPKG_BOOTSTRAP)
+#   set(CZICHECK_LIBCZI_HEADER_PATH "libCZI/libCZI.h")
+# else()
+#   set(CZICHECK_LIBCZI_HEADER_PATH "libCZI.h")
+# endif()
 
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/inc_libCZI.h.in
                ${CMAKE_CURRENT_BINARY_DIR}/inc_libCZI.h

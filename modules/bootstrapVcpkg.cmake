@@ -2,6 +2,26 @@
 #
 # SPDX-License-Identifier: MIT
 
+# Function to bootstrap vcpkg
+function(bootstrap_vcpkg)
+    message(STATUS "Bootstrapping vcpkg...")
+    if(WIN32)
+        execute_process(
+            COMMAND ${CMAKE_COMMAND} -E chdir "${VCPKG_DIR}" cmd /c bootstrap-vcpkg.bat
+            RESULT_VARIABLE BOOTSTRAP_RESULT
+        )
+    else()
+        execute_process(
+            COMMAND ${CMAKE_COMMAND} -E chdir "${VCPKG_DIR}" ./bootstrap-vcpkg.sh
+            RESULT_VARIABLE BOOTSTRAP_RESULT
+        )
+    endif()
+
+    if(NOT BOOTSTRAP_RESULT EQUAL 0)
+        message(FATAL_ERROR "Failed to bootstrap vcpkg.")
+    endif()
+endfunction()
+
 if(DEFINED CMAKE_TOOLCHAIN_FILE)
     message(STATUS "CMAKE_TOOLCHAIN_FILE already set to '${CMAKE_TOOLCHAIN_FILE}', skipping vcpkg bootstrap.")
     return()
@@ -13,25 +33,16 @@ if(DEFINED CMAKE_GENERATOR_INSTANCE OR DEFINED CMAKE_VS_INSTANCE)
 endif()
 
 set(VCPKG_DIR "${CMAKE_SOURCE_DIR}/external/vcpkg")
-if(WIN32)
-    set(VCPKG_EXECUTABLE "${VCPKG_DIR}/vcpkg.exe")
-else()
-    set(VCPKG_EXECUTABLE "${VCPKG_DIR}/vcpkg")
-endif()
+set(VCPKG_EXECUTABLE "${VCPKG_DIR}/vcpkg${CMAKE_EXECUTABLE_SUFFIX}")
 
 if(DEFINED ENV{VCPKG_ROOT} AND EXISTS "$ENV{VCPKG_ROOT}/vcpkg")
     set(VCPKG_DIR "$ENV{VCPKG_ROOT}")
-    if(WIN32)
-        set(VCPKG_EXECUTABLE "${VCPKG_DIR}/vcpkg.exe")
-    else()
-        set(VCPKG_EXECUTABLE "${VCPKG_DIR}/vcpkg")
-    endif()
     message(STATUS "Using pre-existing vcpkg at ${VCPKG_DIR}")
 endif()
 
 if(NOT EXISTS "${VCPKG_EXECUTABLE}")
     if(BUILDING_IN_VISUAL_STUDIO AND DEFINED ENV{VCPKG_ROOT})
-        message(STATUS "Visual Studio detected with VCPKG_ROOT, skipping local bootstrap.")
+        message(STATUS "Visual Studio detected with VCPKG_ROOT $ENV{VCPKG_ROOT}, skipping local bootstrap.")
         return()
     endif()
 
@@ -78,22 +89,7 @@ if(NOT EXISTS "${VCPKG_EXECUTABLE}")
         message(STATUS "Found vcpkg folder at ${VCPKG_DIR}, skipping clone.")
     endif()
 
-    message(STATUS "Bootstrapping vcpkg...")
-    if(WIN32)
-        execute_process(
-            COMMAND ${CMAKE_COMMAND} -E chdir "${VCPKG_DIR}" cmd /c bootstrap-vcpkg.bat
-            RESULT_VARIABLE BOOTSTRAP_RESULT
-        )
-    else()
-        execute_process(
-            COMMAND ${CMAKE_COMMAND} -E chdir "${VCPKG_DIR}" ./bootstrap-vcpkg.sh
-            RESULT_VARIABLE BOOTSTRAP_RESULT
-        )
-    endif()
-
-    if(NOT BOOTSTRAP_RESULT EQUAL 0)
-        message(FATAL_ERROR "Failed to bootstrap vcpkg.")
-    endif()
+    bootstrap_vcpkg()
 else()
     message(STATUS "Found vcpkg executable at ${VCPKG_EXECUTABLE}, skipping bootstrap.")
 endif()
